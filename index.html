@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plagues and Pandemics Quiz</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .quiz-container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 600px;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            font-size: 24px;
+        }
+        .question-box {
+            margin-bottom: 20px;
+        }
+        .question-text {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .option-btn {
+            background-color: #ecf0f1;
+            border: 2px solid #bdc3c7;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            text-align: left;
+            transition: background-color 0.2s;
+        }
+        .option-btn:hover:not(:disabled) {
+            background-color: #dcdde1;
+        }
+        .option-btn.selected {
+            background-color: #3498db;
+            color: white;
+            border-color: #2980b9;
+        }
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+        .feedback {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+        .feedback.correct {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .feedback.incorrect {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        button.action-btn {
+            padding: 10px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            color: #fff;
+        }
+        .submit-btn { background-color: #2ecc71; }
+        .next-btn { background-color: #3498db; display: none; }
+        .stop-btn { background-color: #e74c3c; }
+        
+        button.action-btn:hover {
+            opacity: 0.9;
+        }
+
+        #results-container {
+            text-align: center;
+            display: none;
+        }
+        .score-display {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 20px 0;
+            color: #2c3e50;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container" id="quiz-app">
+    <h1>Plagues & Pandemics Test</h1>
+    
+    <div id="question-container">
+        <div class="question-box">
+            <div class="question-text" id="question-text">Loading question...</div>
+            <div class="options-container" id="options-container">
+                </div>
+            <div id="feedback-box" class="feedback"></div>
+        </div>
+
+        <div class="controls">
+            <button class="action-btn stop-btn" onclick="stopQuiz()">Stop & Check Score</button>
+            <div id="nav-buttons">
+                <button class="action-btn submit-btn" id="submit-btn" onclick="submitAnswer()" disabled>Submit Answer</button>
+                <button class="action-btn next-btn" id="next-btn" onclick="nextQuestion()">Next Question</button>
+            </div>
+        </div>
+        <p style="text-align: right; font-size: 12px; color: #7f8c8d;" id="progress-text"></p>
+    </div>
+
+    <div id="results-container">
+        <h2>Quiz Complete!</h2>
+        <div class="score-display">Your Score: <span id="final-score">0</span> / <span id="total-questions">0</span></div>
+        <p id="score-message"></p>
+        <button class="action-btn submit-btn" onclick="location.reload()">Restart Quiz</button>
+    </div>
+</div>
+
+<script>
+    // 1. Define the Questions based on the provided characteristics
+    const originalQuestions = [
+        {
+            question: "Which plague started in 430 BC in the Eastern Mediterranean and resulted in an estimated 75,000–100,000 deaths, possibly caused by typhoid or Ebola?",
+            options: ["The Antonine Plague", "The Plague of Athens", "The Black Death", "Smallpox"],
+            correctAnswer: 1,
+            explanation: "The Plague of Athens struck during the Peloponnesian War in 430 BC. Its exact cause is still debated, but typhoid fever or an Ebola-like virus are common theories."
+        },
+        {
+            question: "Which pandemic began in 165 AD within the Roman Empire, was likely caused by smallpox or measles, and claimed between 5 to 10 million lives?",
+            options: ["The Antonine Plague", "The Plague of Justinian", "The Third Plague Pandemic", "The Spanish Flu"],
+            correctAnswer: 0,
+            explanation: "The Antonine Plague (165 AD) severely impacted the Roman Empire and is widely believed by historians to have been an outbreak of smallpox or measles brought back by troops returning from campaigns in the Near East."
+        },
+        {
+            question: "Originating in 541 AD and heavily affecting the Byzantine Empire and the Mediterranean, which outbreak of the Bubonic Plague caused 15–50 million deaths?",
+            options: ["The Black Death", "The Third Plague Pandemic", "The Plague of Justinian", "The Plague of Athens"],
+            correctAnswer: 2,
+            explanation: "The Plague of Justinian was the first historically recorded major outbreak of the bubonic plague (Yersinia pestis) and devastated the Byzantine Empire during the reign of Emperor Justinian I."
+        },
+        {
+            question: "Which infamous pandemic started in 1347, ravaged Europe, Asia, and North Africa, and had a death toll of 25–50 million (up to 200 million globally)?",
+            options: ["The Spanish Flu", "The Antonine Plague", "The Plague of Justinian", "The Black Death"],
+            correctAnswer: 3,
+            explanation: "The Black Death was a devastating global epidemic of bubonic plague that struck Europe and Asia in the mid-1300s, drastically reducing the world's population."
+        },
+        {
+            question: "Starting in China in 1855, which global outbreak of the bubonic plague ultimately resulted in 12–15 million deaths?",
+            options: ["The Third Plague Pandemic", "The Spanish Flu", "Smallpox", "The Black Death"],
+            correctAnswer: 0,
+            explanation: "The Third Plague Pandemic began in Yunnan, China, and spread globally, becoming one of the deadliest pandemics in history before subsiding in the mid-20th century."
+        },
+        {
+            question: "Which virus devastated the Americas in the 15th and 16th centuries, killing millions and wiping out up to 90% of indigenous populations?",
+            options: ["The Spanish Flu", "Typhoid", "Smallpox", "Bubonic Plague"],
+            correctAnswer: 2,
+            explanation: "Smallpox was introduced to the Americas by European colonizers. Because the indigenous populations had no natural immunity, it caused catastrophic demographic collapse."
+        },
+        {
+            question: "Which worldwide pandemic started in 1918, was caused by the H1N1 influenza virus, and resulted in 25–50 million deaths?",
+            options: ["The Spanish Flu", "The Plague of Justinian", "The Third Plague Pandemic", "The Antonine Plague"],
+            correctAnswer: 0,
+            explanation: "The 1918 influenza pandemic (often called the Spanish Flu) was an unusually deadly influenza pandemic caused by the H1N1 influenza A virus."
+        }
+    ];
+
+    let questions = [];
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let selectedOptionIndex = null;
+    let questionsAnswered = 0;
+
+    // DOM Elements
+    const questionTextEl = document.getElementById('question-text');
+    const optionsContainerEl = document.getElementById('options-container');
+    const feedbackBoxEl = document.getElementById('feedback-box');
+    const submitBtnEl = document.getElementById('submit-btn');
+    const nextBtnEl = document.getElementById('next-btn');
+    const progressTextEl = document.getElementById('progress-text');
+    
+    const questionContainerEl = document.getElementById('question-container');
+    const resultsContainerEl = document.getElementById('results-container');
+    const finalScoreEl = document.getElementById('final-score');
+    const totalQuestionsEl = document.getElementById('total-questions');
+
+    // 4. Present questions in a different order each time
+    function shuffleArray(array) {
+        let shuffled = array.slice();
+        for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        return shuffled;
+    }
+
+    function initQuiz() {
+        questions = shuffleArray(originalQuestions);
+        currentQuestionIndex = 0;
+        score = 0;
+        questionsAnswered = 0;
+        loadQuestion();
+    }
+
+    // 1. Display one question per page
+    function loadQuestion() {
+        const currentQ = questions[currentQuestionIndex];
+        questionTextEl.innerText = `${currentQuestionIndex + 1}. ${currentQ.question}`;
+        
+        // Reset UI state
+        optionsContainerEl.innerHTML = '';
+        feedbackBoxEl.style.display = 'none';
+        feedbackBoxEl.className = 'feedback';
+        submitBtnEl.style.display = 'inline-block';
+        submitBtnEl.disabled = true;
+        nextBtnEl.style.display = 'none';
+        selectedOptionIndex = null;
+        
+        progressTextEl.innerText = `Question ${currentQuestionIndex + 1} of ${questions.length}`;
+
+        // Create options
+        currentQ.options.forEach((option, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = option;
+            btn.onclick = () => selectOption(index, btn);
+            optionsContainerEl.appendChild(btn);
+        });
+    }
+
+    function selectOption(index, btnEl) {
+        // Prevent changing answer if already submitted
+        if (submitBtnEl.style.display === 'none') return;
+
+        selectedOptionIndex = index;
+        
+        // Highlight selected
+        const options = document.querySelectorAll('.option-btn');
+        options.forEach(opt => opt.classList.remove('selected'));
+        btnEl.classList.add('selected');
+        
+        // Enable submit button
+        submitBtnEl.disabled = false;
+    }
+
+    // 2 & 3. Offer correct answer/explanation after response AND tabulate score
+    function submitAnswer() {
+        if (selectedOptionIndex === null) return;
+        
+        const currentQ = questions[currentQuestionIndex];
+        const options = document.querySelectorAll('.option-btn');
+        
+        // Disable all option buttons
+        options.forEach(opt => opt.disabled = true);
+        
+        // Check if correct
+        const isCorrect = selectedOptionIndex === currentQ.correctAnswer;
+        questionsAnswered++;
+
+        if (isCorrect) {
+            score++;
+            options[selectedOptionIndex].style.backgroundColor = '#2ecc71';
+            options[selectedOptionIndex].style.color = '#fff';
+            feedbackBoxEl.innerHTML = `<strong>Correct!</strong> <br><br> ${currentQ.explanation}`;
+            feedbackBoxEl.classList.add('correct');
+        } else {
+            options[selectedOptionIndex].style.backgroundColor = '#e74c3c';
+            options[selectedOptionIndex].style.color = '#fff';
+            // Highlight the correct answer as well
+            options[currentQ.correctAnswer].style.backgroundColor = '#2ecc71';
+            options[currentQ.correctAnswer].style.color = '#fff';
+            
+            feedbackBoxEl.innerHTML = `<strong>Incorrect.</strong> The correct answer was: <em>${currentQ.options[currentQ.correctAnswer]}</em>. <br><br> ${currentQ.explanation}`;
+            feedbackBoxEl.classList.add('incorrect');
+        }
+
+        feedbackBoxEl.style.display = 'block';
+        submitBtnEl.style.display = 'none';
+        
+        // If it's the last question, change next button text
+        if (currentQuestionIndex === questions.length - 1) {
+            nextBtnEl.innerText = "Finish Quiz";
+        }
+        nextBtnEl.style.display = 'inline-block';
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    // 5. Allow individual to stop the test and check score at any time
+    function stopQuiz() {
+        showResults();
+    }
+
+    function showResults() {
+        questionContainerEl.style.display = 'none';
+        resultsContainerEl.style.display = 'block';
+        
+        finalScoreEl.innerText = score;
+        totalQuestionsEl.innerText = questionsAnswered; // Score out of how many they actually answered
+        
+        const scoreMessageEl = document.getElementById('score-message');
+        if (questionsAnswered === 0) {
+            scoreMessageEl.innerText = "You stopped the quiz before answering any questions.";
+        } else {
+            const percentage = (score / questionsAnswered) * 100;
+            if (percentage === 100) scoreMessageEl.innerText = "Perfect! You know your history.";
+            else if (percentage >= 70) scoreMessageEl.innerText = "Great job! You have a solid grasp of historical pandemics.";
+            else scoreMessageEl.innerText = "Good attempt! Keep reviewing your medical history.";
+        }
+    }
+
+    // Start the app
+    initQuiz();
+</script>
+
+</body>
+</html>
